@@ -3,6 +3,8 @@ import { ErrorSchema, GenericResponseType } from "../../schemas/generic";
 import { Router } from "../router";
 import { getTranslation, getTranslations } from "../../translation";
 import { Database } from "../../database";
+import { processAuthorizationHeader } from "../../auth/user";
+import { UserTypes } from "../../schemas/user";
 
 Router.app.get<{
     Params: {
@@ -24,6 +26,15 @@ Router.app.post<{
     Body: string
     Reply: GenericResponseType<any>
 }>("/translation/:lang", async (req, res) => {
+    // Site translation JSON is reviewed offline before shipping; still require an admin to write so the DB isn't junked.
+    try {
+        const user = await processAuthorizationHeader(req.headers.authorization ?? "")
+        if (!user || user.type !== UserTypes.Admin) {
+            return res.status(401).send({error: "Unauthorized"})
+        }
+    } catch {
+        return res.status(401).send({error: "Unauthorized"})
+    }
     let language: Record<string, unknown>
     try {
         language = typeof req.body === "string" ? JSON.parse(req.body) : req.body
