@@ -1,7 +1,7 @@
 import { Static, TVoid, Type } from "@sinclair/typebox";
 import { Router } from "../router";
 import { GenericResponseType, WithCount } from "../../schemas/generic";
-import { Comment, CommentType, TComment } from "../../schemas/comment";
+import { COMMENT_KINDS, Comment, CommentKind, CommentType, TComment } from "../../schemas/comment";
 import { Database } from "../../database";
 import { ObjectId } from "mongodb";
 import { AuthorizationHeader } from '../../schemas/auth';
@@ -20,7 +20,9 @@ const GetCommentsQuery = Type.Object({
     slug: Type.String(),
     content_type: CommentType,
     sort: TSort,
-    page: Type.String()
+    page: Type.String(),
+    /** Comma-separated kinds to include, e.g. "bug,idea". "chat" also matches comments with no kind */
+    kind: Type.Optional(Type.String())
 })
 
 type GetCommentsQuery = Static<typeof GetCommentsQuery>
@@ -41,6 +43,11 @@ Router.app.get<{
     let query: any = {}
     if (req.query.slug) query.slug = req.query.slug
     if (req.query.content_type) query.content_type = req.query.content_type
+    if (req.query.kind) {
+        const kinds = req.query.kind.split(",").filter(isCommentKind)
+        // Comments from before kinds existed have no kind field; they count as chat
+        query.kind = { $in: kinds.includes("chat") ? [...kinds, null] : kinds }
+    }
     let page = 0
     if (req.query.page) page = parseInt(req.query.page)
 
@@ -106,6 +113,10 @@ async function verifiedHandle(claimedHandle: string | undefined, authorization: 
     }
 }
 
+function isCommentKind(value: unknown): value is CommentKind {
+    return typeof value === "string" && (COMMENT_KINDS as readonly string[]).includes(value)
+}
+
 /**
  * Route for creating a comment
  */
@@ -114,25 +125,34 @@ Router.app.post<{
     Reply: GenericResponseType<TVoid>
     Headers: Partial<AuthorizationHeader>
 }>("/comment", async (req, res) => {
-    req.body.handle = await verifiedHandle(req.body.handle, req.headers.authorization)
-    // Server-owned fields: never trust these from the client
-    req.body.likes = 0
-    req.body.replies = []
-    req.body.date = Date.now()
-    delete (req.body as any)._id
-
-    if (containsProfanity(req.body.comment)) {
-        req.body.approved = false
-    } else {
-        req.body.approved = true
+    const body = req.body as Partial<Comment>
+    if (typeof body.comment !== "string" || typeof body.username !== "string" || typeof body.slug !== "string") {
+        return res.status(400).send({ error: "Missing comment, username or slug" })
     }
+    const rating = Number(body.rating)
 
-    req.body.comment = dompurify.sanitize(req.body.comment)
+    // Only copy the fields a client may set; everything else is owned by the server
+    const doc: Comment = {
+        _id: new ObjectId(),
+        username: body.username,
+        handle: await verifiedHandle(body.handle, req.headers.authorization),
+        comment: dompurify.sanitize(body.comment),
+        content_type: body.content_type!,
+        slug: body.slug,
+        rating: Number.isFinite(rating) ? Math.min(5, Math.max(0, rating)) : 0,
+        kind: isCommentKind(body.kind) ? body.kind : "chat",
+        spoiler: body.spoiler === true,
+        likes: 0,
+        replies: [],
+        date: Date.now(),
+        approved: !containsProfanity(body.comment)
+    }
+    req.body = doc
 
     let database = new Database<Comment>("content", "comments")
-    let comment = await database.insertOne(req.body)
+    let comment = await database.insertOne(doc)
     if (comment.acknowledged) {
-        res.status(200).send(req.body)
+        res.status(200).send(doc)
     } else {
         res.status(400).send({
             error: "Failed to create comment"
@@ -290,9 +310,10 @@ Router.app.post<{
     if (!ObjectId.isValid(req.params.id)) {
         return res.status(400).send({ error: "Invalid comment id" })
     }
-    req.body.handle = await verifiedHandle(req.body.handle, req.headers.authorization)
-    req.body.likes = 0
-    req.body._id = new ObjectId()
+    const body = req.body as Partial<Comment>
+    if (typeof body.comment !== "string" || typeof body.username !== "string") {
+        return res.status(400).send({ error: "Missing comment or username" })
+    }
 
     let database = new Database<Comment>("content", "comments")
     let comment = await database.findOne({ _id: new ObjectId(req.params.id) })
@@ -302,15 +323,19 @@ Router.app.post<{
         })
     }
 
-    if (containsProfanity(req.body.comment)) {
-        req.body.approved = false
-    } else {
-        req.body.approved = true
-    }
-
-    req.body.comment = dompurify.sanitize(req.body.comment)
-
-    req.body.date = Date.now()
+    // Only copy the fields a client may set; everything else is owned by the server
+    req.body = {
+        _id: new ObjectId(),
+        username: body.username,
+        handle: await verifiedHandle(body.handle, req.headers.authorization),
+        comment: dompurify.sanitize(body.comment),
+        content_type: comment.content_type,
+        slug: comment.slug,
+        spoiler: body.spoiler === true,
+        likes: 0,
+        date: Date.now(),
+        approved: !containsProfanity(body.comment)
+    } as Comment
 
     await database.updateOne({ _id: new ObjectId(req.params.id) }, { $push: { replies: req.body } })
     res.status(200).send(req.body)
