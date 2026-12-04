@@ -435,6 +435,8 @@ Router.app.post<{
     let collectionName = convertContentTypeToCollectionName(req.body.type)
     let database = new Database<Creation>(collectionName)
     let search = new Search([convertContentTypeToSearchIndex(req.body.type)])
+    let extendedToken = req.body.extendedToken
+    delete req.body.extendedToken
 
     let creation = createDefaultCreation(req.body)
 
@@ -457,7 +459,7 @@ Router.app.post<{
     let insertionResult = await database.insertOne(creation)
 
     if (insertionResult.acknowledged) {
-        let key = createJWT({ _id: insertionResult.insertedId.toJSON() }, "24h")
+        let key = createJWT({ _id: insertionResult.insertedId.toJSON() }, extendedToken ? "30d" : "24h")
         creation._id = insertionResult.insertedId
         search.addDocument(creation)
         return res.status(200).send({ creation: creation, key: key })

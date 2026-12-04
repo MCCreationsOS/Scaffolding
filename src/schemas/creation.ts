@@ -88,7 +88,8 @@ export const TCreation = Type.Object({
     importedUrl: Type.Optional(Type.String()),
     status: Type.Number(),
     owner: Type.Optional(Type.String()),
-    key: Type.Optional(Type.String())
+    key: Type.Optional(Type.String()),
+    extendedToken: Type.Optional(Type.Boolean())
 })
 
 
