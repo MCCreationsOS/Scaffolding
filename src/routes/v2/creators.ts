@@ -8,6 +8,7 @@ import { processAuthorizationHeader, sanitizeUser } from "../../auth/user"
 import { Database } from "../../database"
 import { Comment, TComment } from "../../schemas/comment"
 import { AuthorizationHeader } from "../../schemas/auth"
+import { attachAuthorBadges } from "../../badges/stats"
 
 const WithCountComment = WithCount(TComment)
 
@@ -84,7 +85,7 @@ Router.app.get<{
     let comments = await database.find({slug: req.params.handle, approved: true, content_type: "wall"})
     return res.status(200).send({
         totalCount: comments.length,
-        documents: comments
+        documents: await attachAuthorBadges(comments)
     })
 })
 

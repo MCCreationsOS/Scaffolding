@@ -17,6 +17,7 @@ import { createNotificationsForSubscribers, createNotificationToCreators } from 
 import { authorizedToEdit, createDefaultCreation, ProgressStream, revalidateFrontend } from "../../utils/creations";
 import { approvedEmail } from "../../email";
 import dompurify from "isomorphic-dompurify";
+import { downloadStatKeys, statKey, trackUniqueActivity } from "../../badges/stats";
 const collections: CollectionName[] = ["Maps", "datapacks", "resourcepacks", "marketplace"]
 
 /**
@@ -33,6 +34,7 @@ type RateBody = Static<typeof RateBody>
 Router.app.post<{
     Body: RateBody,
     Reply: GenericResponseType<TNumber>
+    Headers: Partial<AuthorizationHeader>
 }>("/rate", async (req, res) => {
     // Rating stays open to people without accounts, but only for content collections and only with
     // values the UI can produce (0.2 - 1, i.e. 1-5 stars)
@@ -68,6 +70,12 @@ Router.app.post<{
     await database.updateOne({ _id: new ObjectId(req.body.id) }, { $set: { rating: creation.rating, ratings: creation.ratings } })
 
     res.status(200).send(creation.rating)
+
+    // Signed-in raters count towards the Critic badge, once per creation
+    if (req.headers.authorization) {
+        const rater = await processAuthorizationHeader(req.headers.authorization).catch(() => undefined)
+        if (rater) trackUniqueActivity(rater._id, "rate", `${req.body.collection}:${creation._id}`, [statKey("ratings")])
+    }
 
     createNotificationToCreators({
         content: creation,
@@ -379,7 +387,15 @@ collections.forEach((collection) => {
         let database = new Database<Creation>(collection)
         database.updateOne({ slug: req.params.slug }, { $inc: { downloads: 1 } })
 
-        return res.status(200).send()
+        res.status(200).send()
+
+        // Signed-in downloads count towards download badges, once per creation
+        if (req.headers.authorization) {
+            const user = await processAuthorizationHeader(req.headers.authorization).catch(() => undefined)
+            if (!user) return
+            const creation = await database.collection.findOne({ slug: req.params.slug }, { projection: { _id: 1, type: 1, tags: 1 } })
+            if (creation) trackUniqueActivity(user._id, "download", `${collection}:${creation._id}`, downloadStatKeys(creation))
+        }
     })
 })
 
@@ -731,6 +747,10 @@ Router.app.get<{
 
     let creators = creation.creators
     creators?.forEach(async (creator) => {
+        // Approving twice (or re-approving) only counts once towards the Creator badge
+        const profile = creator.handle ? await new Database<UserType>("content", "creators").collection.findOne({ handle: creator.handle }, { projection: { _id: 1 } }) : null
+        if (profile) trackUniqueActivity(profile._id, "publish", `${req.query.type}:${creation._id}`, [statKey("creations_published")])
+
         let creators = new Database('content', 'creators')
         let user = await creators.collection.findOne({handle: creator.handle})
         if(user && user.email) {

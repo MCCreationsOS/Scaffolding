@@ -12,6 +12,7 @@ import { createNotification, createNotificationToCreators } from "../../notifica
 import { Creation, TSort } from "../../schemas/creation";
 import { convertCommentTypeToCollectionName } from "../../utils/database";
 import dompurify from "isomorphic-dompurify";
+import { attachAuthorBadges, incrementStats, statKey } from "../../badges/stats";
 
 /**
  * Query for getting comments
@@ -74,7 +75,7 @@ Router.app.get<{
     ])
     return res.status(200).send({
         totalCount: totalCount,
-        documents: comments
+        documents: await attachAuthorBadges(comments)
     })
 })
 
@@ -88,9 +89,9 @@ Router.app.get<{
     Reply: GenericResponseType<typeof TComment>
 }>("/comment/:id", async (req, res) => {
     let database = new Database<Comment>("content", "comments")
-    let comment = await database.findOne({ _id: new ObjectId(req.params.id) })
+    let comment = ObjectId.isValid(req.params.id) ? await database.findOne({ _id: new ObjectId(req.params.id) }) : null
     if (comment) {
-        return res.status(200).send(comment)
+        return res.status(200).send((await attachAuthorBadges([comment]))[0])
     } else {
         return res.status(404).send({
             error: "Comment not found"
@@ -153,6 +154,7 @@ Router.app.post<{
     let comment = await database.insertOne(doc)
     if (comment.acknowledged) {
         res.status(200).send(doc)
+        if (doc.handle && doc.approved) incrementStats({ handle: doc.handle }, [statKey("comments")])
     } else {
         res.status(400).send({
             error: "Failed to create comment"
@@ -212,6 +214,8 @@ Router.app.delete<{
 
         await database.deleteOne({ _id: new ObjectId(req.params.id) })
         res.status(200).send()
+        // Posting and deleting shouldn't farm the Commenter badge
+        if (comment.handle && comment.approved) incrementStats({ handle: comment.handle }, [statKey("comments")], -1)
     }).catch((err) => {
         return res.status(401).send({
             error: "Unauthorized"
@@ -339,6 +343,7 @@ Router.app.post<{
 
     await database.updateOne({ _id: new ObjectId(req.params.id) }, { $push: { replies: req.body } })
     res.status(200).send(req.body)
+    if (req.body.handle && req.body.approved) incrementStats({ handle: req.body.handle }, [statKey("comments")])
 
     if (comment.handle && comment.handle !== req.body.handle) {
         let user = await _dangerouslyGetUnsanitizedUserFromHandle(comment.handle)

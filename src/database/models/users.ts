@@ -39,5 +39,7 @@ export interface FullUser extends UserType {
     providers: Provider[],
     password?: string,
     last_important_update?: Date,
-    push_subscriptions?: PushSubscription[]
+    push_subscriptions?: PushSubscription[],
+    /** Activity counters badges are computed from; see src/badges. Never sent to clients */
+    stats?: Record<string, number>
 }

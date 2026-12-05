@@ -19,6 +19,20 @@ export const ProfileLayout = Type.Object({
     layout: Type.Array(Type.Any())
 })
 
+/** A badge a user has earned; computed from their stats and the registry in src/badges */
+export const EarnedBadge = Type.Object({
+    id: Type.String(),
+    icon: Type.String(),
+    level: Type.Number(),
+    maxLevel: Type.Number(),
+    /** The stat value the badge counts */
+    value: Type.Number(),
+    /** The value the next level needs; missing at max level */
+    next: Type.Optional(Type.Number())
+})
+
+export type EarnedBadgeType = Static<typeof EarnedBadge>
+
 export const User = Type.Object({
     _id: Type.Unsafe<ObjectId>(),
     type: Type.Enum(UserTypes),
@@ -41,7 +55,8 @@ export const User = Type.Object({
         })
     })),
     following: Type.Optional(Type.Array(Type.String())),
-    followers: Type.Optional(Type.Array(Type.String()))
+    followers: Type.Optional(Type.Array(Type.String())),
+    badges: Type.Optional(Type.Array(EarnedBadge))
 })
 
 export type UserType = Static<typeof User>

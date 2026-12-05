@@ -6,6 +6,7 @@ import bcrypt from "bcrypt";
 import jwt from 'jsonwebtoken'
 import { DiscordUser, GithubUser, GoogleUser, MicrosoftUser } from "./models";
 import { env } from "../env";
+import { computeBadges } from "../badges/stats";
 const saltRounds = 10;
 export let JWTKey = env.JWTKey
 
@@ -563,22 +564,24 @@ export async function refreshJWTHash() {
  * @returns The sanitized user
  */
 export function sanitizeUser(user: FullUser, token?: string): UserType {
+    // Raw stats stay private; everyone sees the badges they add up to
+    const badges = computeBadges(user?.stats)
     try {
         let id = jwt.verify(token + "", JWTKey) as any
         if(id && id._id) {
             let _id = new ObjectId(id._id)
             if(user && user._id.equals(_id)) {
                 return {
-                    ...{...user, password: undefined, providers: undefined, last_important_update: undefined},
+                    ...{...user, password: undefined, providers: undefined, last_important_update: undefined, stats: undefined, badges},
                 }
             }
         }
         return {
-            ...{...user, password: undefined, providers: undefined, last_important_update: undefined, email: "", settings: undefined, push_subscriptions: undefined},
+            ...{...user, password: undefined, providers: undefined, last_important_update: undefined, email: "", settings: undefined, push_subscriptions: undefined, stats: undefined, badges},
         }
     } catch(e) {
         return {
-            ...{...user, password: undefined, providers: undefined, last_important_update: undefined, email: "", settings: undefined, push_subscriptions: undefined},
+            ...{...user, password: undefined, providers: undefined, last_important_update: undefined, email: "", settings: undefined, push_subscriptions: undefined, stats: undefined, badges},
         }
     }
 }

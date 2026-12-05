@@ -10,7 +10,8 @@
     "dev": "nodemon --exec ts-node src/index.ts",
     "build": "tsc",
     "serve": "node dist/index.js",
-    "optimize-images": "ts-node src/scripts/optimize-bucket-images.ts"
+    "optimize-images": "ts-node src/scripts/optimize-bucket-images.ts",
+    "backfill-badges": "ts-node src/scripts/backfill-badge-stats.ts"
   },
   "author": "",
   "license": "ISC",
