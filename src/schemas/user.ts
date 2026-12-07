@@ -51,7 +51,9 @@ export const User = Type.Object({
             reply: NotificationOption,
             follow: NotificationOption,
             rating: NotificationOption,
-            translation: NotificationOption
+            translation: NotificationOption,
+            // Optional: settings saved before badges existed have none
+            badge: Type.Optional(NotificationOption)
         })
     })),
     following: Type.Optional(Type.Array(Type.String())),

@@ -35,16 +35,50 @@ function userFilter(user: UserRef) {
     return { handle: user.handle }
 }
 
-/** Adds `by` (default 1) to each stat key on a user. Never throws: stats are best-effort */
+/**
+ * Adds `by` (default 1) to each stat key on a user, and notifies them of any badge level it earns.
+ * Never throws: stats are best-effort
+ */
 export async function incrementStats(user: UserRef, keys: string[], by: number = 1) {
     if (keys.length === 0) return
     try {
         const inc: Record<string, number> = {}
         for (const key of keys) inc[`stats.${key}`] = by
-        await new Database<FullUser>("content", "creators").collection.updateOne(userFilter(user) as any, { $inc: inc })
+        const after = await new Database<FullUser>("content", "creators").collection
+            .findOneAndUpdate(userFilter(user) as any, { $inc: inc }, { returnDocument: "after" })
+        // Taking a stat back (a deleted comment) never notifies, and never un-notifies
+        if (after && by > 0) await notifyLevelUps(after as FullUser, keys, by)
     } catch (e) {
         console.error("Failed to increment stats", e)
     }
+}
+
+/** One notification per badge whose level went up with this increment */
+async function notifyLevelUps(user: FullUser, keys: string[], by: number) {
+    // Imported lazily: loading notifications starts cron jobs, which scripts using stats don't want
+    const { createNotification } = await import("../notifications")
+    const changed = new Set(keys)
+    for (const badge of BADGES) {
+        const key = statKey(badge.stat, badge.filter)
+        if (!changed.has(key)) continue
+        const value = user.stats?.[key] ?? 0
+        const level = levelFor(badge, value)
+        if (level <= levelFor(badge, value - by)) continue
+        // icon/maxLevel/next let the site show the badge from the notification alone
+        const options = { badge: badge.id, icon: badge.icon, level, maxLevel: badge.thresholds.length, next: badge.thresholds[level], value, name: badge.name, roman: roman(level) }
+        await createNotification({
+            user,
+            type: "badge",
+            link: `/badges?earned=${encodeURIComponent(badge.id)}`,
+            title: { key: "Components.Badges.notification.title", options },
+            body: { key: "Components.Badges.notification.body", options },
+        }).catch((e) => console.error("Failed to notify badge", e))
+    }
+}
+
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+function roman(level: number) {
+    return ROMAN[level - 1] ?? String(level)
 }
 
 interface UserActivity {
@@ -97,14 +131,18 @@ export function levelFor(badge: BadgeDefinition, value: number) {
     return level
 }
 
-/** Every badge a user has earned (level 1+), in registry order */
-export function computeBadges(stats: UserStats | undefined): EarnedBadgeType[] {
-    if (!stats) return []
+/**
+ * Every badge a user has earned (level 1+), in registry order. With `includeLocked`, badges at
+ * level 0 too, with progress towards level 1: only for the user themselves, since it shows stats
+ * that earned badges don't.
+ */
+export function computeBadges(stats: UserStats | undefined, includeLocked = false): EarnedBadgeType[] {
+    if (!stats && !includeLocked) return []
     const badges: EarnedBadgeType[] = []
     for (const badge of BADGES) {
-        const value = Math.max(0, stats[statKey(badge.stat, badge.filter)] ?? 0)
+        const value = Math.max(0, stats?.[statKey(badge.stat, badge.filter)] ?? 0)
         const level = levelFor(badge, value)
-        if (level === 0) continue
+        if (level === 0 && !includeLocked) continue
         badges.push({
             id: badge.id,
             icon: badge.icon,
@@ -142,4 +180,30 @@ export async function attachAuthorBadges<T extends { handle?: string, replies?: 
         console.error("Failed to attach badges", e)
         return comments
     }
+}
+
+export interface BadgeRarity {
+    /** Share of members (0-1) holding each level or higher; index 0 = level 1 */
+    levels: number[]
+}
+
+let rarityCache: { at: number, members: number, rarity: Record<string, BadgeRarity> } | undefined
+const RARITY_TTL = 60 * 60 * 1000
+
+/**
+ * How many members hold each level of each badge, as a share of members who have any stats.
+ * Cached for an hour: it's one count per badge level, and nobody needs it to the minute.
+ */
+export async function badgeRarity() {
+    if (rarityCache && Date.now() - rarityCache.at < RARITY_TTL) return rarityCache
+    const creators = new Database<FullUser>("content", "creators").collection
+    const members = await creators.countDocuments({ stats: { $exists: true } })
+    const rarity: Record<string, BadgeRarity> = {}
+    await Promise.all(BADGES.map(async (badge) => {
+        const key = `stats.${statKey(badge.stat, badge.filter)}`
+        const counts = await Promise.all(badge.thresholds.map((threshold) => creators.countDocuments({ [key]: { $gte: threshold } } as any)))
+        rarity[badge.id] = { levels: counts.map((count) => members ? count / members : 0) }
+    }))
+    rarityCache = { at: Date.now(), members, rarity }
+    return rarityCache
 }

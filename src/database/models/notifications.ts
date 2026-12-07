@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb"
 
-export type NotificationType = "comment" | "like" | "reply" | "follow" | "rating" | "translation"
+export type NotificationType = "comment" | "like" | "reply" | "follow" | "rating" | "translation" | "badge"
 
 export interface NotificationDocument {
     _id?: ObjectId,

@@ -83,7 +83,7 @@ function sendNotification(notification: NotificationDocument, user: FullUser) {
 async function sendPushNotification(notification: NotificationDocument, user: FullUser) {
     let subscriptions = user.push_subscriptions
 
-    if(!user.settings || !user.settings?.notifications || !user.settings?.notifications[notification.type] || !user.settings?.notifications[notification.type].includes("push")) {
+    if(!user.settings || !user.settings?.notifications || !user.settings?.notifications[notification.type] || !user.settings?.notifications[notification.type]?.includes("push")) {
         return
     }
 
@@ -121,7 +121,7 @@ export async function sendDailyNotifications() {
         let send = false
         let toSend: string[] = []
         for(let setting of settings) {
-            if(user.settings?.notifications[setting as keyof typeof user.settings.notifications].includes("email_daily")) {
+            if(user.settings?.notifications[setting as keyof typeof user.settings.notifications]?.includes("email_daily")) {
                 send = true
                 toSend.push(setting)
             }
@@ -145,7 +145,7 @@ export async function sendWeeklyNotifications() {
         let send = false
         let toSend: string[] = []
         for(let setting of settings) {
-            if(user.settings?.notifications[setting as keyof typeof user.settings.notifications].includes("email_weekly")) {
+            if(user.settings?.notifications[setting as keyof typeof user.settings.notifications]?.includes("email_weekly")) {
                 send = true
                 toSend.push(setting)
             }

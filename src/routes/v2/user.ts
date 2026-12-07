@@ -33,7 +33,9 @@ const TUserSettings = Type.Object({
             reply: NotificationOption,
             follow: NotificationOption,
             rating: NotificationOption,
-            translation: NotificationOption
+            translation: NotificationOption,
+            // Optional: settings saved before badges existed have none
+            badge: Type.Optional(NotificationOption)
         })
     }),
     push_subscriptions: Type.Array(Type.Object({
@@ -249,7 +251,9 @@ const UpdateSettingsSchema = Type.Object({
         reply: NotificationOption,
         follow: NotificationOption,
         rating: NotificationOption,
-        translation: NotificationOption
+        translation: NotificationOption,
+        // Optional: settings saved before badges existed have none
+        badge: Type.Optional(NotificationOption)
     })
 })
 

@@ -8,7 +8,8 @@ export const NotificationType = Type.Enum({
     REPLY: "reply",
     FOLLOW: "follow",
     RATING: "rating",
-    TRANSLATION: "translation"
+    TRANSLATION: "translation",
+    BADGE: "badge"
 }, {description: "The type of notification"})
 
 export const TNotification = Type.Object({
