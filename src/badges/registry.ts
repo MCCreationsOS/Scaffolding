@@ -35,7 +35,7 @@ export const BADGES: BadgeDefinition[] = [
     { id: "critic",       name: "Critic",          icon: "star",           stat: "ratings",             thresholds: [1, 10, 50, 200] },
     { id: "explorer",     name: "Explorer",        icon: "compass",        stat: "downloads",           thresholds: [1, 25, 100, 500] },
     { id: "creator",      name: "Creator",         icon: "hammer",         stat: "creations_published", thresholds: [1, 5, 15, 50] },
-    { id: "mapper",       name: "Map Hopper",      icon: "map",            stat: "downloads", filter: { type: "map" },          thresholds: [5, 25, 100] },
+    { id: "player",       name: "Player",          icon: "map",            stat: "downloads", filter: { type: "map" },          thresholds: [5, 25, 100] },
     { id: "tinkerer",     name: "Tinkerer",        icon: "cog",            stat: "downloads", filter: { type: "datapack" },     thresholds: [5, 25, 100] },
     { id: "decorator",    name: "Decorator",       icon: "palette",        stat: "downloads", filter: { type: "resourcepack" }, thresholds: [5, 25, 100] },
     { id: "parkour",      name: "Parkour Runner",  icon: "footprints",     stat: "downloads", filter: { tag: "parkour" },       thresholds: [5, 25, 100] },
