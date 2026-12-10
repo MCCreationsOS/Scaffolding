@@ -64,7 +64,7 @@ function iso(ms: number | undefined) {
  * whose link is known to open a download page or a non-zip (`linkKind`, set by the hashing job)
  */
 export function fileInstallable(collection: MccCollection, file: File) {
-    return collection !== "marketplace" && !!file.fileId && isInstallableType(file.type) && plannedDownloads(file).length > 0 && !needsBrowserDownload(file)
+    return collection !== "marketplace" && !!file.fileId && isInstallableType(file.type, collection) && plannedDownloads(file).length > 0 && !needsBrowserDownload(file)
 }
 
 export function summarize({ ref, collection, creation }: LoadedCreation): CreationSummary {

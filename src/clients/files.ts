@@ -26,8 +26,8 @@ export function mainUrl(file: Partial<File>): string | undefined {
 }
 
 /** Java Edition file types clients can install. Bedrock files and addons can't be */
-export function isInstallableType(type: string | undefined) {
-    return type === "world" || type === "resource" || type === "data"
+export function isInstallableType(type: string | undefined, collection: MccCollection) {
+    return type === "world" || type === "resource" || type === "data" || type === "map" || type === "datapack" || type === "resourcepack" || ((type === null || type === "") && collection === "Maps" || collection === "datapacks" || collection === "resourcepacks")
 }
 
 function roleFor(type: string | undefined): DownloadRole {
