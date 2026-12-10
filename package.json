@@ -11,7 +11,10 @@
     "build": "tsc",
     "serve": "node dist/index.js",
     "optimize-images": "ts-node src/scripts/optimize-bucket-images.ts",
-    "backfill-badges": "ts-node src/scripts/backfill-badge-stats.ts"
+    "backfill-badges": "ts-node src/scripts/backfill-badge-stats.ts",
+    "backfill-files": "ts-node src/scripts/backfill-file-metadata.ts",
+    "check-contracts": "ts-node src/scripts/check-contracts.ts",
+    "mock": "node contracts/mock/server.js"
   },
   "author": "",
   "license": "ISC",

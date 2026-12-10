@@ -18,7 +18,7 @@ Router.app.get<{
     Reply: GenericResponseType<typeof WithCountNotification>
     Headers: AuthorizationHeader
 }>("/notifications", async (req, res) => {
-    let user = await processAuthorizationHeader(req.headers.authorization + "")
+    let user = await processAuthorizationHeader(req.headers.authorization + "", true, ["notifications"])
     if(!user) {
         return res.status(401).send({error: "Unauthorized"})
     }
@@ -37,7 +37,7 @@ Router.app.patch<{
     Reply: GenericResponseType<TVoid>
     Headers: AuthorizationHeader
 }>("/notifications/:notification_id", async (req, res) => {
-    let user = await processAuthorizationHeader(req.headers.authorization + "")
+    let user = await processAuthorizationHeader(req.headers.authorization + "", true, ["notifications"])
     if(!user) {
         return res.status(401).send({error: "Unauthorized"})
     }
@@ -59,7 +59,7 @@ Router.app.patch<{
     Reply: GenericResponseType<TVoid>
     Headers: AuthorizationHeader
 }>("/notifications", async (req, res) => {
-    let user = await processAuthorizationHeader(req.headers.authorization + "")
+    let user = await processAuthorizationHeader(req.headers.authorization + "", true, ["notifications"])
     if(!user) {
         return res.status(401).send({error: "Unauthorized"})
     }

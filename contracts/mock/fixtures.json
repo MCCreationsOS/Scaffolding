@@ -1,0 +1,155 @@
+{
+  "description": "Responses the mock server returns. Keys are '<METHOD> <path>' exactly as in src/contracts/routes.ts. `npm run check-contracts` validates every entry against its route's response schema. The server fills in values marked {{…}} and the download URL/sha256/size at runtime.",
+  "responses": {
+    "POST /clients/v1/device/start": {
+      "deviceCode": "{{deviceCode}}",
+      "userCode": "BCDF-1234",
+      "verificationUrl": "http://localhost:8787/en-US/link",
+      "verificationUrlComplete": "http://localhost:8787/en-US/link?code=BCDF-1234",
+      "expiresIn": 600,
+      "interval": 5
+    },
+    "POST /clients/v1/device/token": {
+      "accessToken": "{{accessToken}}",
+      "refreshToken": "{{refreshToken}}",
+      "expiresIn": 3600,
+      "scopes": ["profile", "social:write", "play:write", "install", "notifications"],
+      "sessionId": "mock-session-1",
+      "user": { "_id": "665f0c2e9b1d4a0012ab0001", "username": "Mock Player", "handle": "mock-player", "iconURL": "https://next.mccreations.net/mcc_no_scaffold.png" }
+    },
+    "GET /clients/v1/device/request": {
+      "userCode": "BCDF-1234",
+      "client": "mod",
+      "clientVersion": "1.0.0",
+      "deviceName": "Gaming PC",
+      "scopes": ["profile", "social:write", "play:write", "install", "notifications"],
+      "expiresAt": "2026-12-07T10:10:00.000Z"
+    },
+    "POST /clients/v1/device/approve": { "ok": true },
+    "POST /clients/v1/device/deny": { "ok": true },
+    "POST /clients/v1/token/refresh": {
+      "accessToken": "{{accessToken}}",
+      "refreshToken": "{{refreshToken}}",
+      "expiresIn": 3600,
+      "scopes": ["profile", "social:write", "play:write", "install", "notifications"],
+      "sessionId": "mock-session-1",
+      "user": { "_id": "665f0c2e9b1d4a0012ab0001", "username": "Mock Player", "handle": "mock-player" }
+    },
+    "GET /clients/v1/me": {
+      "user": { "_id": "665f0c2e9b1d4a0012ab0001", "username": "Mock Player", "handle": "mock-player" },
+      "sessionId": "mock-session-1",
+      "client": "mod",
+      "scopes": ["profile", "social:write", "play:write", "install", "notifications"]
+    },
+    "POST /clients/v1/signout": { "ok": true },
+    "GET /clients/v1/sessions": {
+      "totalCount": 2,
+      "documents": [
+        { "sessionId": "mock-session-1", "client": "mod", "clientVersion": "1.0.0", "deviceName": "Gaming PC", "scopes": ["profile", "social:write", "play:write", "install", "notifications"], "createdAt": "2026-12-07T10:00:00.000Z", "lastUsedAt": "2026-12-07T10:05:00.000Z", "online": false },
+        { "sessionId": "mock-session-2", "client": "desktop", "clientVersion": "0.3.0", "deviceName": "Gaming PC", "scopes": ["profile", "install", "notifications"], "createdAt": "2026-12-07T10:00:00.000Z", "lastUsedAt": "2026-12-07T10:05:00.000Z", "online": true }
+      ]
+    },
+    "DELETE /clients/v1/sessions/:sessionId": { "ok": true },
+    "GET /clients/v1/devices": {
+      "totalCount": 1,
+      "documents": [
+        { "sessionId": "mock-session-2", "client": "desktop", "clientVersion": "0.3.0", "deviceName": "Gaming PC", "scopes": ["profile", "install", "notifications"], "createdAt": "2026-12-07T10:00:00.000Z", "lastUsedAt": "2026-12-07T10:05:00.000Z", "online": true }
+      ]
+    },
+    "GET /clients/v1/devices/stream": {
+      "id": "665f0c2e9b1d4a0012ab0101",
+      "type": "install",
+      "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+      "fileId": "f8k2pq",
+      "status": "delivered",
+      "createdAt": "2026-12-07T10:00:00.000Z",
+      "expiresAt": "2026-12-08T10:00:00.000Z"
+    },
+    "POST /clients/v1/devices/:sessionId/commands": {
+      "id": "665f0c2e9b1d4a0012ab0101",
+      "type": "install",
+      "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+      "fileId": "f8k2pq",
+      "status": "pending",
+      "createdAt": "2026-12-07T10:00:00.000Z",
+      "expiresAt": "2026-12-08T10:00:00.000Z"
+    },
+    "GET /clients/v1/devices/commands/:commandId": {
+      "id": "665f0c2e9b1d4a0012ab0101",
+      "type": "install",
+      "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+      "fileId": "f8k2pq",
+      "status": "done",
+      "createdAt": "2026-12-07T10:00:00.000Z",
+      "expiresAt": "2026-12-08T10:00:00.000Z"
+    },
+    "POST /clients/v1/devices/commands/:commandId/ack": {
+      "id": "665f0c2e9b1d4a0012ab0101",
+      "type": "install",
+      "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+      "fileId": "f8k2pq",
+      "status": "done",
+      "createdAt": "2026-12-07T10:00:00.000Z",
+      "expiresAt": "2026-12-08T10:00:00.000Z"
+    },
+    "GET /ingame/v1/config": {
+      "minClientVersion": { "mod": "1.0.0", "desktop": "0.1.0" },
+      "signalProtocols": [],
+      "minGameVersion": { "basic": "1.5", "storageFeatures": "1.15" },
+      "fingerprintAlgorithms": [],
+      "features": { "install": true, "inWorldComments": false, "externalSources": [], "devicesStream": true },
+      "limits": { "commentLength": 500, "commentsPerHour": 20 },
+      "links": { "verification": "http://localhost:8787/{locale}/link" }
+    },
+    "GET /ingame/v1/resolve": {
+      "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+      "creation": {
+        "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+        "type": "map",
+        "title": "Fixture Map",
+        "slug": "fixture-map",
+        "shortDescription": "A tiny world for testing installs.",
+        "images": [],
+        "creators": [{ "username": "Mock Creator", "handle": "mock-creator" }],
+        "url": "https://mccreations.net/en-US/maps/fixture-map",
+        "bestFileId": "f8k2pq",
+        "files": [
+          { "fileId": "f8k2pq", "type": "world", "minecraftVersion": ["1.21.4"], "contentVersion": "1.2", "installable": true, "createdDate": "2026-12-01T10:00:00.000Z" },
+          { "fileId": "b3dr0k", "type": "bedrock_world", "minecraftVersion": ["1.21.40"], "contentVersion": "1.2", "installable": false, "createdDate": "2026-12-01T10:00:00.000Z" },
+          { "fileId": "m3df1r", "type": "world", "minecraftVersion": ["1.20.1"], "contentVersion": "1.0", "installable": false, "externalDownload": true, "createdDate": "2026-11-01T10:00:00.000Z" }
+        ]
+      }
+    },
+    "GET /ingame/v1/creations/:ref": {
+      "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+      "type": "map",
+      "title": "Fixture Map",
+      "slug": "fixture-map",
+      "shortDescription": "A tiny world for testing installs.",
+      "images": [],
+      "creators": [{ "username": "Mock Creator", "handle": "mock-creator" }],
+      "url": "https://mccreations.net/en-US/maps/fixture-map",
+      "bestFileId": "f8k2pq",
+      "files": [
+        { "fileId": "f8k2pq", "type": "world", "minecraftVersion": ["1.21.4"], "contentVersion": "1.2", "installable": true, "createdDate": "2026-12-01T10:00:00.000Z" },
+        { "fileId": "b3dr0k", "type": "bedrock_world", "minecraftVersion": ["1.21.40"], "contentVersion": "1.2", "installable": false, "createdDate": "2026-12-01T10:00:00.000Z" },
+        { "fileId": "m3df1r", "type": "world", "minecraftVersion": ["1.20.1"], "contentVersion": "1.0", "installable": false, "externalDownload": true, "createdDate": "2026-11-01T10:00:00.000Z" }
+      ]
+    },
+    "POST /ingame/v1/install": {
+      "downloads": [
+        { "role": "world", "url": "http://localhost:8787/files/fixture-world.zip", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "size": 0, "required": true, "filename": "fixture-world.zip" }
+      ],
+      "marker": {
+        "schema": 1,
+        "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1",
+        "fileId": "f8k2pq",
+        "contentVersion": "1.2",
+        "installedAt": "2026-12-07T10:00:00.000Z",
+        "installedBy": "desktop/0.3.0",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "creation": { "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1", "type": "map", "title": "Fixture Map", "slug": "fixture-map" }
+    }
+  }
+}

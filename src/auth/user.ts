@@ -7,6 +7,8 @@ import jwt from 'jsonwebtoken'
 import { DiscordUser, GithubUser, GoogleUser, MicrosoftUser } from "./models";
 import { env } from "../env";
 import { computeBadges } from "../badges/stats";
+import { authenticateClient } from "../clients/sessions";
+import type { Scope } from "../contracts/common";
 const saltRounds = 10;
 export let JWTKey = env.JWTKey
 
@@ -413,7 +415,23 @@ async function createUserFromProviderData(email: string, username: string, provi
 
 }
 
-export async function processAuthorizationHeader(authorization: string, resolveWithJWT: boolean = true) {
+/**
+ * Resolves the user behind an Authorization header.
+ * @param clientScopes Client tokens (`Client <accessToken>`, PLAN.md §4.2) only sign anyone in when
+ * the route opts in by passing the scopes it needs. Without it they're refused, so no existing route
+ * accepts client tokens by accident.
+ */
+export async function processAuthorizationHeader(authorization: string, resolveWithJWT: boolean = true, clientScopes?: Scope[]) {
+    if(authorization.startsWith("Client ")) {
+        if(!clientScopes) return undefined
+        try {
+            const { user } = await authenticateClient(authorization, clientScopes)
+            // Public fields only: client tokens never see the account's email or settings
+            return sanitizeUser(user)
+        } catch(e) {
+            return undefined
+        }
+    }
     if(authorization.startsWith("Bearer ")) {
         // Handle API keys
         return undefined
@@ -432,8 +450,9 @@ export async function processAuthorizationHeader(authorization: string, resolveW
 export async function getUserFromJWT(jwtString: string, resolveWithJWT: boolean = true) {
     try {
         let token = jwt.verify(jwtString, JWTKey) as any
-        // Purpose-limited tokens (e.g. password reset links) never sign anyone in
-        if(token && token._id && !token.purpose) {
+        // Purpose-limited tokens (e.g. password reset links) never sign anyone in. Client tokens are
+        // signed with a different key and can't get here; the typ check is belt and braces
+        if(token && token._id && !token.purpose && !token.typ) {
             let _id = new ObjectId(token._id)
             let database = new Database<FullUser>("creators")
             let user = await database.findOne({_id: _id})

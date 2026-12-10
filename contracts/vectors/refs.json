@@ -1,0 +1,27 @@
+{
+  "description": "CreationRef parsing (PLAN.md §5.1). expected null means: not a CreationRef.",
+  "cases": [
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a1", "expected": { "kind": "mcc", "collection": "Maps", "id": "665f0c2e9b1d4a0012ab34a1" } },
+    { "input": "mcc:marketplace:665f0c2e9b1d4a0012ab34a1", "expected": { "kind": "mcc", "collection": "marketplace", "id": "665f0c2e9b1d4a0012ab34a1" } },
+    { "input": "ext:modrinth:AANobbMI", "expected": { "kind": "ext", "source": "modrinth", "externalId": "AANobbMI" } },
+    { "input": "ext:pmc:skyblock-classic-6085241", "expected": { "kind": "ext", "source": "pmc", "externalId": "skyblock-classic-6085241" } },
+    { "input": "world:fp1-3f9a0c2e9b1d4a0012ab34a13f9a0c2e9b1d4a0012ab34a13f9a0c2e9b1d4a00", "expected": { "kind": "world", "fingerprint": "fp1-3f9a0c2e9b1d4a0012ab34a13f9a0c2e9b1d4a0012ab34a13f9a0c2e9b1d4a00" } },
+    { "input": "mcc:Maps:665F0C2E9B1D4A0012AB34A1", "expected": null },
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a", "expected": null },
+    { "input": "mcc:maps:665f0c2e9b1d4a0012ab34a1", "expected": null },
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a1:extra", "expected": null },
+    { "input": "ext:Modrinth:AANobbMI", "expected": null },
+    { "input": "ext:modrinth:has:colon", "expected": null },
+    { "input": "ext:modrinth:", "expected": null },
+    { "input": "world:3f9a", "expected": null },
+    { "input": "https://mccreations.net/en-US/maps/x", "expected": null },
+    { "input": "", "expected": null }
+  ],
+  "fileRefs": [
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a1#f8k2pq", "expected": { "ref": "mcc:Maps:665f0c2e9b1d4a0012ab34a1", "fileId": "f8k2pq" } },
+    { "input": "ext:modrinth:AANobbMI#x9", "expected": { "ref": "ext:modrinth:AANobbMI", "fileId": "x9" } },
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a1", "expected": null },
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a1#", "expected": null },
+    { "input": "mcc:Maps:665f0c2e9b1d4a0012ab34a1#F8K2PQ", "expected": null }
+  ]
+}

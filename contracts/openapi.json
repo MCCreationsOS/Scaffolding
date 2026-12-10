@@ -1,0 +1,2688 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MCCreations client API",
+    "version": "1.0.0",
+    "description": "Routes used by the MCCreations mod and desktop app. See PLAN.md in the API repository."
+  },
+  "servers": [
+    {
+      "url": "https://api2.mccreations.net"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "client": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "`Client <accessToken>`"
+      },
+      "website": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "The website's raw JWT"
+      }
+    },
+    "schemas": {
+      "ClientError": {
+        "description": "An error response. `code` is machine-readable",
+        "type": "object",
+        "properties": {
+          "error": {
+            "description": "A human-readable message",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "const": "unauthorized",
+                "type": "string"
+              },
+              {
+                "const": "token_expired",
+                "type": "string"
+              },
+              {
+                "const": "scope_missing",
+                "type": "string"
+              },
+              {
+                "const": "client_outdated",
+                "type": "string"
+              },
+              {
+                "const": "not_found",
+                "type": "string"
+              },
+              {
+                "const": "rate_limited",
+                "type": "string"
+              },
+              {
+                "const": "validation",
+                "type": "string"
+              },
+              {
+                "const": "moderation_pending",
+                "type": "string"
+              },
+              {
+                "const": "forbidden",
+                "type": "string"
+              },
+              {
+                "const": "authorization_pending",
+                "type": "string"
+              },
+              {
+                "const": "slow_down",
+                "type": "string"
+              },
+              {
+                "const": "access_denied",
+                "type": "string"
+              },
+              {
+                "const": "expired_token",
+                "type": "string"
+              },
+              {
+                "const": "idempotency_conflict",
+                "type": "string"
+              },
+              {
+                "const": "file_processing",
+                "type": "string"
+              },
+              {
+                "const": "external_download",
+                "type": "string"
+              },
+              {
+                "const": "internal",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/clients/v1/device/start": {
+      "post": {
+        "summary": "Start a device sign-in",
+        "description": "Show `userCode` and open `verificationUrl`, then poll /clients/v1/device/token every `interval` seconds.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "postClientsV1DeviceStart",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deviceCode": {
+                      "description": "Secret. Only ever sent to /clients/v1/device/token",
+                      "type": "string"
+                    },
+                    "userCode": {
+                      "description": "Shown to the user, e.g. ABCD-1234",
+                      "type": "string"
+                    },
+                    "verificationUrl": {
+                      "description": "Page where the user enters the code",
+                      "type": "string"
+                    },
+                    "verificationUrlComplete": {
+                      "description": "verificationUrl with the code filled in; good for QR codes",
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "description": "Seconds until the codes expire",
+                      "type": "integer"
+                    },
+                    "interval": {
+                      "description": "Minimum seconds between polls of /device/token",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deviceCode",
+                    "userCode",
+                    "verificationUrl",
+                    "verificationUrlComplete",
+                    "expiresIn",
+                    "interval"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client": {
+                    "anyOf": [
+                      {
+                        "const": "mod",
+                        "type": "string"
+                      },
+                      {
+                        "const": "desktop",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "clientVersion": {
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "deviceName": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "Shown to the user when they approve, e.g. the computer's name",
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "description": "Defaults to every scope this kind of client may have",
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "const": "profile",
+                          "type": "string"
+                        },
+                        {
+                          "const": "social:write",
+                          "type": "string"
+                        },
+                        {
+                          "const": "play:write",
+                          "type": "string"
+                        },
+                        {
+                          "const": "install",
+                          "type": "string"
+                        },
+                        {
+                          "const": "notifications",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "client",
+                  "clientVersion",
+                  "deviceName"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/v1/device/token": {
+      "post": {
+        "summary": "Poll a device sign-in",
+        "description": "400 with code `authorization_pending` until the user approves; `slow_down` if polled faster than `interval`; `access_denied` or `expired_token` end the flow.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "postClientsV1DeviceToken",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "description": "Send as `Authorization: Client <accessToken>`",
+                      "type": "string"
+                    },
+                    "refreshToken": {
+                      "description": "Opaque. Rotated on every refresh: always store the new one",
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "description": "Seconds until the access token expires",
+                      "type": "integer"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "const": "profile",
+                            "type": "string"
+                          },
+                          {
+                            "const": "social:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "play:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "install",
+                            "type": "string"
+                          },
+                          {
+                            "const": "notifications",
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "sessionId": {
+                      "description": "This sign-in's id, as listed in Connected apps and /clients/v1/devices",
+                      "type": "string"
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "handle": {
+                          "type": "string"
+                        },
+                        "iconURL": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "_id",
+                        "username"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "accessToken",
+                    "refreshToken",
+                    "expiresIn",
+                    "scopes",
+                    "sessionId",
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceCode": {
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceCode"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/v1/device/request": {
+      "get": {
+        "summary": "Look up a pending sign-in by its user code (website approval page)",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "getClientsV1DeviceRequest",
+        "parameters": [
+          {
+            "name": "userCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 16,
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userCode": {
+                      "type": "string"
+                    },
+                    "client": {
+                      "anyOf": [
+                        {
+                          "const": "mod",
+                          "type": "string"
+                        },
+                        {
+                          "const": "desktop",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "clientVersion": {
+                      "type": "string"
+                    },
+                    "deviceName": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "const": "profile",
+                            "type": "string"
+                          },
+                          {
+                            "const": "social:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "play:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "install",
+                            "type": "string"
+                          },
+                          {
+                            "const": "notifications",
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "userCode",
+                    "client",
+                    "clientVersion",
+                    "deviceName",
+                    "scopes",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/device/approve": {
+      "post": {
+        "summary": "Approve a pending sign-in (website)",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "postClientsV1DeviceApprove",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userCode": {
+                    "minLength": 1,
+                    "maxLength": 16,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "userCode"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/device/deny": {
+      "post": {
+        "summary": "Deny a pending sign-in (website)",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "postClientsV1DeviceDeny",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userCode": {
+                    "minLength": 1,
+                    "maxLength": 16,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "userCode"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/token/refresh": {
+      "post": {
+        "summary": "Exchange a refresh token for new tokens",
+        "description": "The refresh token is rotated: store the new one. Re-using an old refresh token signs the device out.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "postClientsV1TokenRefresh",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "description": "Send as `Authorization: Client <accessToken>`",
+                      "type": "string"
+                    },
+                    "refreshToken": {
+                      "description": "Opaque. Rotated on every refresh: always store the new one",
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "description": "Seconds until the access token expires",
+                      "type": "integer"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "const": "profile",
+                            "type": "string"
+                          },
+                          {
+                            "const": "social:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "play:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "install",
+                            "type": "string"
+                          },
+                          {
+                            "const": "notifications",
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "sessionId": {
+                      "description": "This sign-in's id, as listed in Connected apps and /clients/v1/devices",
+                      "type": "string"
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "handle": {
+                          "type": "string"
+                        },
+                        "iconURL": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "_id",
+                        "username"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "accessToken",
+                    "refreshToken",
+                    "expiresIn",
+                    "scopes",
+                    "sessionId",
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": {
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "refreshToken"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/v1/me": {
+      "get": {
+        "summary": "The signed-in user and this session",
+        "description": "Auth: client token with scope(s) profile.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "getClientsV1Me",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "handle": {
+                          "type": "string"
+                        },
+                        "iconURL": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "_id",
+                        "username"
+                      ]
+                    },
+                    "sessionId": {
+                      "type": "string"
+                    },
+                    "client": {
+                      "anyOf": [
+                        {
+                          "const": "mod",
+                          "type": "string"
+                        },
+                        {
+                          "const": "desktop",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "const": "profile",
+                            "type": "string"
+                          },
+                          {
+                            "const": "social:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "play:write",
+                            "type": "string"
+                          },
+                          {
+                            "const": "install",
+                            "type": "string"
+                          },
+                          {
+                            "const": "notifications",
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "user",
+                    "sessionId",
+                    "client",
+                    "scopes"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "client": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/signout": {
+      "post": {
+        "summary": "Sign this device out (revokes its session)",
+        "description": "Auth: client token.",
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "postClientsV1Signout",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "client": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/sessions": {
+      "get": {
+        "summary": "List the user's signed-in clients",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Connected apps"
+        ],
+        "operationId": "getClientsV1Sessions",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalCount": {
+                      "type": "integer"
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sessionId": {
+                            "type": "string"
+                          },
+                          "client": {
+                            "anyOf": [
+                              {
+                                "const": "mod",
+                                "type": "string"
+                              },
+                              {
+                                "const": "desktop",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "clientVersion": {
+                            "type": "string"
+                          },
+                          "deviceName": {
+                            "type": "string"
+                          },
+                          "scopes": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "const": "profile",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "social:write",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "play:write",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "install",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "notifications",
+                                  "type": "string"
+                                }
+                              ]
+                            }
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO-8601 UTC timestamp",
+                            "type": "string"
+                          },
+                          "lastUsedAt": {
+                            "format": "date-time",
+                            "description": "ISO-8601 UTC timestamp",
+                            "type": "string"
+                          },
+                          "online": {
+                            "description": "Whether the device currently has /clients/v1/devices/stream open",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "sessionId",
+                          "client",
+                          "clientVersion",
+                          "deviceName",
+                          "scopes",
+                          "createdAt",
+                          "lastUsedAt",
+                          "online"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "totalCount",
+                    "documents"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/sessions/{sessionId}": {
+      "delete": {
+        "summary": "Revoke a client session",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Connected apps"
+        ],
+        "operationId": "deleteClientsV1SessionsSessionId",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/devices": {
+      "get": {
+        "summary": "The user's desktop apps that can receive commands",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "getClientsV1Devices",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalCount": {
+                      "type": "integer"
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sessionId": {
+                            "type": "string"
+                          },
+                          "client": {
+                            "anyOf": [
+                              {
+                                "const": "mod",
+                                "type": "string"
+                              },
+                              {
+                                "const": "desktop",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "clientVersion": {
+                            "type": "string"
+                          },
+                          "deviceName": {
+                            "type": "string"
+                          },
+                          "scopes": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "const": "profile",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "social:write",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "play:write",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "install",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "notifications",
+                                  "type": "string"
+                                }
+                              ]
+                            }
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "description": "ISO-8601 UTC timestamp",
+                            "type": "string"
+                          },
+                          "lastUsedAt": {
+                            "format": "date-time",
+                            "description": "ISO-8601 UTC timestamp",
+                            "type": "string"
+                          },
+                          "online": {
+                            "description": "Whether the device currently has /clients/v1/devices/stream open",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "sessionId",
+                          "client",
+                          "clientVersion",
+                          "deviceName",
+                          "scopes",
+                          "createdAt",
+                          "lastUsedAt",
+                          "online"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "totalCount",
+                    "documents"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/devices/stream": {
+      "get": {
+        "summary": "Receive commands (SSE)",
+        "description": "Events: `command` (data: DeviceCommand; acknowledge it), `ping` every 25s, and `revoked` (the session was revoked; stop and sign in again). Undelivered and unacknowledged commands are re-sent on reconnect.\n\nAuth: client token with scope(s) install (desktop only).",
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "getClientsV1DevicesStream",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An SSE stream; the schema describes `command` events' data",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "install",
+                      "type": "string"
+                    },
+                    "ref": {
+                      "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                      "description": "A CreationRef (PLAN.md §5.1)",
+                      "type": "string"
+                    },
+                    "fileId": {
+                      "pattern": "^[a-z0-9]{1,32}$",
+                      "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "const": "pending",
+                          "type": "string"
+                        },
+                        {
+                          "const": "delivered",
+                          "type": "string"
+                        },
+                        {
+                          "const": "received",
+                          "type": "string"
+                        },
+                        {
+                          "const": "done",
+                          "type": "string"
+                        },
+                        {
+                          "const": "failed",
+                          "type": "string"
+                        },
+                        {
+                          "const": "expired",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "ref",
+                    "fileId",
+                    "status",
+                    "createdAt",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "client": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/devices/{sessionId}/commands": {
+      "post": {
+        "summary": "Queue a command for one of the user's desktop apps",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.\n\nAccepts an `Idempotency-Key` header; a replay returns the original response.",
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "postClientsV1DevicesSessionIdCommands",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "install",
+                      "type": "string"
+                    },
+                    "ref": {
+                      "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                      "description": "A CreationRef (PLAN.md §5.1)",
+                      "type": "string"
+                    },
+                    "fileId": {
+                      "pattern": "^[a-z0-9]{1,32}$",
+                      "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "const": "pending",
+                          "type": "string"
+                        },
+                        {
+                          "const": "delivered",
+                          "type": "string"
+                        },
+                        {
+                          "const": "received",
+                          "type": "string"
+                        },
+                        {
+                          "const": "done",
+                          "type": "string"
+                        },
+                        {
+                          "const": "failed",
+                          "type": "string"
+                        },
+                        {
+                          "const": "expired",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "ref",
+                    "fileId",
+                    "status",
+                    "createdAt",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "install",
+                    "type": "string"
+                  },
+                  "ref": {
+                    "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                    "description": "A CreationRef (PLAN.md §5.1)",
+                    "type": "string"
+                  },
+                  "fileId": {
+                    "pattern": "^[a-z0-9]{1,32}$",
+                    "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "ref",
+                  "fileId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/devices/commands/{commandId}": {
+      "get": {
+        "summary": "A queued command's status",
+        "description": "Auth: website session (raw JWT). Client tokens are refused.",
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "getClientsV1DevicesCommandsCommandId",
+        "parameters": [
+          {
+            "name": "commandId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{24}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "install",
+                      "type": "string"
+                    },
+                    "ref": {
+                      "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                      "description": "A CreationRef (PLAN.md §5.1)",
+                      "type": "string"
+                    },
+                    "fileId": {
+                      "pattern": "^[a-z0-9]{1,32}$",
+                      "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "const": "pending",
+                          "type": "string"
+                        },
+                        {
+                          "const": "delivered",
+                          "type": "string"
+                        },
+                        {
+                          "const": "received",
+                          "type": "string"
+                        },
+                        {
+                          "const": "done",
+                          "type": "string"
+                        },
+                        {
+                          "const": "failed",
+                          "type": "string"
+                        },
+                        {
+                          "const": "expired",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "ref",
+                    "fileId",
+                    "status",
+                    "createdAt",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "website": []
+          }
+        ]
+      }
+    },
+    "/clients/v1/devices/commands/{commandId}/ack": {
+      "post": {
+        "summary": "Report progress on a command",
+        "description": "Auth: client token with scope(s) install (desktop only).",
+        "tags": [
+          "Devices"
+        ],
+        "operationId": "postClientsV1DevicesCommandsCommandIdAck",
+        "parameters": [
+          {
+            "name": "commandId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{24}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "install",
+                      "type": "string"
+                    },
+                    "ref": {
+                      "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                      "description": "A CreationRef (PLAN.md §5.1)",
+                      "type": "string"
+                    },
+                    "fileId": {
+                      "pattern": "^[a-z0-9]{1,32}$",
+                      "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "const": "pending",
+                          "type": "string"
+                        },
+                        {
+                          "const": "delivered",
+                          "type": "string"
+                        },
+                        {
+                          "const": "received",
+                          "type": "string"
+                        },
+                        {
+                          "const": "done",
+                          "type": "string"
+                        },
+                        {
+                          "const": "failed",
+                          "type": "string"
+                        },
+                        {
+                          "const": "expired",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "ISO-8601 UTC timestamp",
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "ref",
+                    "fileId",
+                    "status",
+                    "createdAt",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "anyOf": [
+                      {
+                        "const": "received",
+                        "type": "string"
+                      },
+                      {
+                        "const": "done",
+                        "type": "string"
+                      },
+                      {
+                        "const": "failed",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "error": {
+                    "maxLength": 500,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "client": []
+          }
+        ]
+      }
+    },
+    "/ingame/v1/config": {
+      "get": {
+        "summary": "Client configuration and feature switches (cache for 1h)",
+        "tags": [
+          "Ingame"
+        ],
+        "operationId": "getIngameV1Config",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minClientVersion": {
+                      "type": "object",
+                      "properties": {
+                        "mod": {
+                          "type": "string"
+                        },
+                        "desktop": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mod",
+                        "desktop"
+                      ]
+                    },
+                    "signalProtocols": {
+                      "description": "Signal protocol versions the API accepts runs for. Empty until timing ships",
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "minGameVersion": {
+                      "type": "object",
+                      "properties": {
+                        "basic": {
+                          "type": "string"
+                        },
+                        "storageFeatures": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "basic",
+                        "storageFeatures"
+                      ]
+                    },
+                    "fingerprintAlgorithms": {
+                      "description": "Algorithms /ingame/v1/identify accepts. Empty until identification ships",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "features": {
+                      "description": "Clients must hide every feature that is off or missing here",
+                      "type": "object",
+                      "properties": {
+                        "install": {
+                          "type": "boolean"
+                        },
+                        "inWorldComments": {
+                          "type": "boolean"
+                        },
+                        "externalSources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "devicesStream": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "install",
+                        "inWorldComments",
+                        "externalSources",
+                        "devicesStream"
+                      ]
+                    },
+                    "limits": {
+                      "type": "object",
+                      "properties": {
+                        "commentLength": {
+                          "type": "integer"
+                        },
+                        "commentsPerHour": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "commentLength",
+                        "commentsPerHour"
+                      ]
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "verification": {
+                          "description": "{locale} is replaced by the client",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "verification"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "minClientVersion",
+                    "signalProtocols",
+                    "minGameVersion",
+                    "fingerprintAlgorithms",
+                    "features",
+                    "limits",
+                    "links"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingame/v1/openapi.json": {
+      "get": {
+        "summary": "This document",
+        "tags": [
+          "Ingame"
+        ],
+        "operationId": "getIngameV1OpenapiJson",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^(.*)$": {}
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingame/v1/resolve": {
+      "get": {
+        "summary": "Turn a URL (or CreationRef) into a CreationRef",
+        "tags": [
+          "Ingame"
+        ],
+        "operationId": "getIngameV1Resolve",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "A website URL, an imported creation's source URL, or a CreationRef",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                      "description": "A CreationRef (PLAN.md §5.1)",
+                      "type": "string"
+                    },
+                    "creation": {
+                      "type": "object",
+                      "properties": {
+                        "ref": {
+                          "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                          "description": "A CreationRef (PLAN.md §5.1)",
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "shortDescription": {
+                          "type": "string"
+                        },
+                        "images": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "creators": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "username": {
+                                "type": "string"
+                              },
+                              "handle": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "username"
+                            ]
+                          }
+                        },
+                        "url": {
+                          "description": "The creation's page on the website",
+                          "type": "string"
+                        },
+                        "bestFileId": {
+                          "pattern": "^[a-z0-9]{1,32}$",
+                          "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                          "type": "string"
+                        },
+                        "files": {
+                          "description": "Newest first",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fileId": {
+                                "pattern": "^[a-z0-9]{1,32}$",
+                                "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                                "type": "string"
+                              },
+                              "type": {
+                                "description": "world, resource, data, or a bedrock_*/addon type clients can't install",
+                                "type": "string"
+                              },
+                              "minecraftVersion": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "contentVersion": {
+                                "type": "string"
+                              },
+                              "changelog": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "description": "Bytes of the main download, once known",
+                                "type": "integer"
+                              },
+                              "installable": {
+                                "type": "boolean"
+                              },
+                              "externalDownload": {
+                                "description": "true when the download link opens another site's download page (e.g. Mediafire) or isn't a zip: not installable, so offer the creation's website page instead",
+                                "type": "boolean"
+                              },
+                              "createdDate": {
+                                "format": "date-time",
+                                "description": "ISO-8601 UTC timestamp",
+                                "type": "string"
+                              },
+                              "updatedDate": {
+                                "format": "date-time",
+                                "description": "ISO-8601 UTC timestamp",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "fileId",
+                              "type",
+                              "minecraftVersion",
+                              "installable",
+                              "createdDate"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "ref",
+                        "type",
+                        "title",
+                        "slug",
+                        "shortDescription",
+                        "images",
+                        "creators",
+                        "url",
+                        "files"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "creation"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ingame/v1/creations/{ref}": {
+      "get": {
+        "summary": "A creation and its files",
+        "description": "Phase 1 subset of the detail view (PLAN.md §6.1); later phases add fields.\n\nAuth: optional client token.",
+        "tags": [
+          "Ingame"
+        ],
+        "operationId": "getIngameV1CreationsRef",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "description": "A CreationRef (PLAN.md §5.1)",
+            "schema": {
+              "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                      "description": "A CreationRef (PLAN.md §5.1)",
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "shortDescription": {
+                      "type": "string"
+                    },
+                    "images": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "creators": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "username": {
+                            "type": "string"
+                          },
+                          "handle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "username"
+                        ]
+                      }
+                    },
+                    "url": {
+                      "description": "The creation's page on the website",
+                      "type": "string"
+                    },
+                    "bestFileId": {
+                      "pattern": "^[a-z0-9]{1,32}$",
+                      "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                      "type": "string"
+                    },
+                    "files": {
+                      "description": "Newest first",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fileId": {
+                            "pattern": "^[a-z0-9]{1,32}$",
+                            "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                            "type": "string"
+                          },
+                          "type": {
+                            "description": "world, resource, data, or a bedrock_*/addon type clients can't install",
+                            "type": "string"
+                          },
+                          "minecraftVersion": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "contentVersion": {
+                            "type": "string"
+                          },
+                          "changelog": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "description": "Bytes of the main download, once known",
+                            "type": "integer"
+                          },
+                          "installable": {
+                            "type": "boolean"
+                          },
+                          "externalDownload": {
+                            "description": "true when the download link opens another site's download page (e.g. Mediafire) or isn't a zip: not installable, so offer the creation's website page instead",
+                            "type": "boolean"
+                          },
+                          "createdDate": {
+                            "format": "date-time",
+                            "description": "ISO-8601 UTC timestamp",
+                            "type": "string"
+                          },
+                          "updatedDate": {
+                            "format": "date-time",
+                            "description": "ISO-8601 UTC timestamp",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fileId",
+                          "type",
+                          "minecraftVersion",
+                          "installable",
+                          "createdDate"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "type",
+                    "title",
+                    "slug",
+                    "shortDescription",
+                    "images",
+                    "creators",
+                    "url",
+                    "files"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "client": []
+          }
+        ]
+      }
+    },
+    "/ingame/v1/install": {
+      "post": {
+        "summary": "Resolve a file to verified downloads and a world marker",
+        "description": "Counts a download (and badge progress when signed in with `install`). Send an Idempotency-Key so a retry doesn't count twice. 503 with code `file_processing` means the file is still being hashed: retry after Retry-After seconds. 422 with code `external_download` means the link opens another site's download page (e.g. Mediafire) or isn't a zip: open the creation's website page instead.\n\nAuth: optional client token with scope(s) install.\n\nAccepts an `Idempotency-Key` header; a replay returns the original response.",
+        "tags": [
+          "Ingame"
+        ],
+        "operationId": "postIngameV1Install",
+        "parameters": [
+          {
+            "name": "X-MCC-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "e.g. `mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)` (PLAN.md §10.1)"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "downloads": {
+                      "description": "Verify every sha256 before unpacking",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "anyOf": [
+                              {
+                                "const": "world",
+                                "type": "string"
+                              },
+                              {
+                                "const": "resource",
+                                "type": "string"
+                              },
+                              {
+                                "const": "data",
+                                "type": "string"
+                              },
+                              {
+                                "const": "extra",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "filename": {
+                            "description": "A suggested file name",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "role",
+                          "url",
+                          "sha256",
+                          "size",
+                          "required"
+                        ]
+                      }
+                    },
+                    "marker": {
+                      "additionalProperties": true,
+                      "description": "mccreations.json. Clients preserve keys they don't recognise",
+                      "type": "object",
+                      "properties": {
+                        "schema": {
+                          "const": 1,
+                          "type": "number"
+                        },
+                        "ref": {
+                          "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                          "description": "A CreationRef (PLAN.md §5.1)",
+                          "type": "string"
+                        },
+                        "fileId": {
+                          "pattern": "^[a-z0-9]{1,32}$",
+                          "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                          "type": "string"
+                        },
+                        "contentVersion": {
+                          "type": "string"
+                        },
+                        "installedAt": {
+                          "format": "date-time",
+                          "description": "ISO-8601 UTC timestamp",
+                          "type": "string"
+                        },
+                        "installedBy": {
+                          "description": "e.g. desktop/0.3.0",
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "pattern": "^[0-9a-f]{64}$",
+                          "type": "string"
+                        },
+                        "fingerprint": {
+                          "type": "string"
+                        },
+                        "manifest": {
+                          "description": "Map manifest (PLAN.md §7.6)",
+                          "type": "object",
+                          "patternProperties": {
+                            "^(.*)$": {}
+                          }
+                        }
+                      },
+                      "required": [
+                        "schema",
+                        "ref"
+                      ]
+                    },
+                    "creation": {
+                      "type": "object",
+                      "properties": {
+                        "ref": {
+                          "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                          "description": "A CreationRef (PLAN.md §5.1)",
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ref",
+                        "type",
+                        "title",
+                        "slug"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "downloads",
+                    "marker",
+                    "creation"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "pattern": "^(mcc:(Maps|datapacks|resourcepacks|marketplace):[0-9a-f]{24}|ext:[a-z0-9-]{1,32}:[A-Za-z0-9._-]{1,128}|world:[a-z0-9]{1,8}-[0-9a-f]{16,128})$",
+                    "description": "A CreationRef (PLAN.md §5.1)",
+                    "type": "string"
+                  },
+                  "fileId": {
+                    "pattern": "^[a-z0-9]{1,32}$",
+                    "description": "A file's stable id within its creation (PLAN.md §5.2)",
+                    "type": "string"
+                  },
+                  "gameVersion": {
+                    "maxLength": 32,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "fileId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "client": []
+          }
+        ]
+      }
+    }
+  }
+}

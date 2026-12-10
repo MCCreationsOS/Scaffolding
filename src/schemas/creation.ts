@@ -42,15 +42,29 @@ export const TFileType = Type.Enum({
 
 export type FileType = Static<typeof TFileType>
 
+/** What a file URL serves when it isn't a zip clients can install (src/clients/fileHashing.ts) */
+const TLinkKind = Type.Union([Type.Literal("page"), Type.Literal("unsupported")])
+
 export const TExtraFile = Type.Object({
     type: TFileType,
     url: Type.String(),
-    required: Type.Boolean()
+    required: Type.Boolean(),
+    /** Filled by the file hashing job (src/clients/fileHashing.ts) */
+    sha256: Type.Optional(Type.String()),
+    size: Type.Optional(Type.Number()),
+    linkKind: Type.Optional(TLinkKind)
 })
 
 export type ExtraFile = Static<typeof TExtraFile>
 
 export const TFile = Type.Object({
+    /** Stable id within the creation (PLAN.md §5.2). FileRef = `<CreationRef>#<fileId>` */
+    fileId: Type.Optional(Type.String()),
+    /** Of the main download (url, or worldUrl/resourceUrl/dataUrl on older creations). Filled by the file hashing job */
+    sha256: Type.Optional(Type.String()),
+    size: Type.Optional(Type.Number()),
+    /** Set by the hashing job when the URL serves a download page (e.g. Mediafire) or a non-zip, instead of sha256/size */
+    linkKind: Type.Optional(TLinkKind),
     type: TFileType,
     url: Type.String(),
     worldUrl: Type.Optional(Type.String()),

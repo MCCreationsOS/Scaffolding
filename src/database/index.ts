@@ -4,6 +4,7 @@ import { env } from "../env";
 export const client = new MongoClient(env.MONGODB_URI);
 
 export type CollectionName = "Maps" | "datapacks" | "resourcepacks" | "creators" | "comments" | "notifications" | "leaderboards" | "marketplace" | "translations" | "files" | "user_activity"
+    | "client_sessions" | "device_codes" | "device_commands" | "idempotency_keys" | "file_hashes"
 
 /**
  * A database class for interacting with the database

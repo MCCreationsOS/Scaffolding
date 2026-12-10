@@ -4,6 +4,7 @@ import fastifySSE from "fastify-sse-v2";
 import autoload from "@fastify/autoload"
 import cors from "@fastify/cors"
 import path from "path"
+import { registerClientHooks } from "../clients/hooks"
 export class Router {
     static app = Fastify({
         logger: true,
@@ -18,6 +19,8 @@ export class Router {
             }
         })
         this.app.register(fastifySSE)
+        // X-MCC-Client and Idempotency-Key handling for /clients/v1 and /ingame/v1 (PLAN.md §10)
+        registerClientHooks(this.app)
 
         // // Automatically load all routes in the v2 folder
         this.app.register(autoload, {
@@ -26,7 +29,12 @@ export class Router {
             logLevel: "debug"
         })
 
-        // this.app.register(cors, {})
+        // this.app.register(cors, {
+        //     origin: "*",
+        //     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        //     allowedHeaders: ["Content-Type", "Authorization", "X-MCC-Client", "Idempotency-Key"],
+        //     credentials: true,
+        // })
 
         await this.app.ready()
         this.app.listen({port: 8080, host: "::"}, () => {

@@ -1,0 +1,11 @@
+{
+  "description": "X-MCC-Client parsing (PLAN.md §10.1). expected null means the header is ignored.",
+  "cases": [
+    { "input": "mod/1.4.0 (fabric 0.16.9; mc 1.21.4; java 21)", "expected": { "client": "mod", "version": "1.4.0", "gameVersion": "1.21.4", "details": { "fabric": "0.16.9", "mc": "1.21.4", "java": "21" } } },
+    { "input": "mod/1.0.0 (forge 11.15.1.2318; mc 1.8.9; java 1.8.0_51)", "expected": { "client": "mod", "version": "1.0.0", "gameVersion": "1.8.9", "details": { "forge": "11.15.1.2318", "mc": "1.8.9", "java": "1.8.0_51" } } },
+    { "input": "desktop/0.3.0 (windows 11)", "expected": { "client": "desktop", "version": "0.3.0", "details": { "windows": "11" } } },
+    { "input": "desktop/0.3.0", "expected": { "client": "desktop", "version": "0.3.0", "details": {} } },
+    { "input": "launcher/1.0.0", "expected": null },
+    { "input": "mod 1.0.0", "expected": null }
+  ]
+}

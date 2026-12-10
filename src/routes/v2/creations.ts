@@ -18,6 +18,9 @@ import { authorizedToEdit, createDefaultCreation, ProgressStream, revalidateFron
 import { approvedEmail } from "../../email";
 import dompurify from "isomorphic-dompurify";
 import { downloadStatKeys, statKey, trackUniqueActivity } from "../../badges/stats";
+import { mergeFileIds, withFileIds } from "../../clients/files";
+import { enqueueCreationHashing } from "../../clients/fileHashing";
+import { MccCollection } from "../../contracts/refs";
 const collections: CollectionName[] = ["Maps", "datapacks", "resourcepacks", "marketplace"]
 
 /**
@@ -525,9 +528,11 @@ Router.app.post<{
         creation.owner = user.handle
     }
 
+    creation.files = withFileIds(creation.files)
     let insertionResult = await database.insertOne(creation)
     if (insertionResult.acknowledged) {
         creation._id = insertionResult.insertedId
+        if (creation.files?.length) enqueueCreationHashing(req.body.type, creation._id)
         creation.key = createJWT({ _id: creation._id }, "24h")
         search.addDocument(creation)
         stream.sendUpdate("complete", {creation: creation, status: "success", key: creation.key})
@@ -577,9 +582,11 @@ Router.app.post<{
         })
         creation.description = dompurify.sanitize(req.body.description)
         if(req.body.files) {
+            const previousFiles = creation.files ?? []
             creation.files = []
             req.body.files.forEach((file: File) => {
                 creation.files!.push({
+                    fileId: file.fileId,
                     updatedDate: file.updatedDate,
                     createdDate: file.createdDate,
                     contentVersion: file.contentVersion,
@@ -594,6 +601,8 @@ Router.app.post<{
                     resourceUrl: file.resourceUrl
                 })
             })
+            // Files keep their stable id (and their hashes while the URL is unchanged), PLAN.md §5.2
+            creation.files = mergeFileIds(creation.files, previousFiles)
         }
         creation.images = req.body.images
         // owner and key are server-managed and are never taken from the request body
@@ -628,6 +637,7 @@ Router.app.post<{
     let updateResult = await database.updateOne({ _id: req.body._id }, { $set: creation })
 
     if (updateResult.acknowledged) {
+        if (creation.files?.some(file => !file.sha256 && !file.linkKind)) enqueueCreationHashing(convertContentTypeToCollectionName(req.body.type) as MccCollection, creation._id)
         search.updateDocument({...creation, updatedDate: convertToMeilisearchDate(new Date())})
         revalidateFrontend(creation.slug)
     revalidateFrontend("creations")
