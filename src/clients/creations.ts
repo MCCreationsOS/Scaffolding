@@ -71,7 +71,7 @@ export function summarize({ ref, collection, creation }: LoadedCreation): Creati
     const files = filesNewestFirst(creation).filter(f => f.fileId).map(file => ({
         fileId: file.fileId!,
         type: file.type,
-        minecraftVersion: (file.minecraftVersion ?? []).filter(v => typeof v === "string"),
+        minecraftVersion: typeof file.minecraftVersion === 'object' && file.minecraftVersion !== null ? file.minecraftVersion.filter((version: string) => version !== "") : [file.minecraftVersion ?? ""],
         contentVersion: file.contentVersion || undefined,
         changelog: file.changelog || undefined,
         size: typeof file.size === "number" ? file.size : undefined,
