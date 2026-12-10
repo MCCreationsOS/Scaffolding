@@ -73,7 +73,7 @@ defineRoute(R.Install, async (req, _res, ctx) => {
     if (!file) throw new ClientHttpError(404, "not_found", "File not found")
     if (collection === "marketplace") throw new ClientHttpError(403, "forbidden", "Marketplace items can't be installed by the MCCreations clients")
     const planned = plannedDownloads(file)
-    if (!isInstallableType(file.type) || !file.fileId || planned.length === 0) {
+    if (!isInstallableType(file.type, collection) || !file.fileId || planned.length === 0) {
         throw new ClientHttpError(422, "validation", "This file can't be installed by the MCCreations clients")
     }
 
