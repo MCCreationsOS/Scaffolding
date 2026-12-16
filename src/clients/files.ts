@@ -32,6 +32,9 @@ export function isInstallableType(type: string | undefined, collection: MccColle
 
 function roleFor(type: string | undefined): DownloadRole {
     if (type === "world" || type === "resource" || type === "data") return type
+    if (type === "map") return "world"
+    if (type === "datapack") return "data"
+    if (type === "resourcepack") return "resource"
     return "extra"
 }
 

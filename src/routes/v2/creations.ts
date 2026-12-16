@@ -21,6 +21,7 @@ import { downloadStatKeys, statKey, trackUniqueActivity } from "../../badges/sta
 import { mergeFileIds, withFileIds } from "../../clients/files";
 import { enqueueCreationHashing } from "../../clients/fileHashing";
 import { MccCollection } from "../../contracts/refs";
+import { recordCreationActivity } from "../../popularity";
 const collections: CollectionName[] = ["Maps", "datapacks", "resourcepacks", "marketplace"]
 
 /**
@@ -71,6 +72,7 @@ Router.app.post<{
 
     creation.rating = totalRating / creation.ratings.length
     await database.updateOne({ _id: new ObjectId(req.body.id) }, { $set: { rating: creation.rating, ratings: creation.ratings } })
+    recordCreationActivity(req.body.collection as MccCollection, creation._id, "ratings")
 
     res.status(200).send(creation.rating)
 
@@ -175,6 +177,10 @@ Router.app.get<{
             break;
         case "lowest_downloads":
             search.sort("downloads", "asc")
+            break;
+        case "popular":
+            // Most creations have no recent activity; all-time downloads orders those
+            search.sortThen("popularity", "desc", "downloads", "desc")
             break;
         default:
             search.sort("createdDate", "desc")
@@ -315,6 +321,10 @@ collections.forEach((collection) => {
             case "lowest_downloads":
                 sort.downloads = 1
                 break
+            case "popular":
+                sort.popularity = -1
+                sort.downloads = -1
+                break
             default:
                 sort.createdDate = -1
                 break
@@ -388,16 +398,18 @@ collections.forEach((collection) => {
         Headers: AuthorizationHeader
     }>(`/creations/${collection.toLowerCase()}/:slug/download`, async (req, res) => {
         let database = new Database<Creation>(collection)
-        database.updateOne({ slug: req.params.slug }, { $inc: { downloads: 1 } })
+        const counted = database.collection.findOneAndUpdate({ slug: req.params.slug }, { $inc: { downloads: 1 } }, { projection: { _id: 1, type: 1, tags: 1 } })
 
         res.status(200).send()
+
+        const creation = await counted.catch(() => null)
+        if (!creation) return
+        recordCreationActivity(collection, creation._id, "downloads")
 
         // Signed-in downloads count towards download badges, once per creation
         if (req.headers.authorization) {
             const user = await processAuthorizationHeader(req.headers.authorization).catch(() => undefined)
-            if (!user) return
-            const creation = await database.collection.findOne({ slug: req.params.slug }, { projection: { _id: 1, type: 1, tags: 1 } })
-            if (creation) trackUniqueActivity(user._id, "download", `${collection}:${creation._id}`, downloadStatKeys(creation))
+            if (user) trackUniqueActivity(user._id, "download", `${collection}:${creation._id}`, downloadStatKeys(creation))
         }
     })
 })

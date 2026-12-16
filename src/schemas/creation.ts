@@ -90,6 +90,7 @@ export const TCreation = Type.Object({
     updatedDate: Type.Number(),
     views: Type.Number(),
     downloads: Type.Number(),
+    popularity: Type.Optional(Type.Number()),
     shortDescription: Type.String(),
     description: Type.String(),
     images: Type.Array(Type.String()),
@@ -120,7 +121,9 @@ export const TSort = Type.Enum({
     HIGHEST_RATED: "highest_rated",
     LOWEST_RATED: "lowest_rated",
     HIGHEST_DOWNLOADS: "highest_downloads",
-    LOWEST_DOWNLOADS: "lowest_downloads"
+    LOWEST_DOWNLOADS: "lowest_downloads",
+    /** Most activity (downloads, ratings, comments) in the last 30 days */
+    POPULAR: "popular"
 })
 
 export type Sort = Static<typeof TSort>

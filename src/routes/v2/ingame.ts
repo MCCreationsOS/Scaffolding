@@ -15,6 +15,7 @@ import { loadCreation, resolveUrl, summarize } from "../../clients/creations"
 import { findFile, isInstallableType, PlannedDownload, plannedDownloads } from "../../clients/files"
 import { computeHash, enqueueCreationHashing } from "../../clients/fileHashing"
 import { downloadStatKeys, trackUniqueActivity } from "../../badges/stats"
+import { recordCreationActivity } from "../../popularity"
 
 /** How long an install request waits for a file that has never been hashed */
 const INLINE_HASH_WAIT_MS = 15_000
@@ -103,6 +104,7 @@ defineRoute(R.Install, async (req, _res, ctx) => {
 
     // Count the download (replacing GET …/download for clients), and badge progress once per creation
     await new Database<Creation>(collection).updateOne({ _id: creation._id }, { $inc: { downloads: 1 } })
+    recordCreationActivity(collection, creation._id, "downloads")
     if (signedIn) {
         trackUniqueActivity(ctx.client!.user._id, "download", `${collection}:${creation._id}`, downloadStatKeys(creation))
             .catch(e => req.log.error(e, "Failed to track install"))
