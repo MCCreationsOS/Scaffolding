@@ -68,7 +68,7 @@ export class Search<T extends Record<string, any>> {
 
         indexes.forEach(index => {
             client.index(index).updateFilterableAttributes(["creators.handle", "tags", "files.minecraftVersion", "status", "owner"])
-            client.index(index).updateSortableAttributes(["downloads", "rating", "createdDate", "updatedDate", "title", "creators.username"])
+            client.index(index).updateSortableAttributes(["popularity", "downloads", "rating", "createdDate", "updatedDate", "title", "creators.username"])
         })
 
         client.index("minecraft_versions").primaryKey = "id"
@@ -129,6 +129,12 @@ export class Search<T extends Record<string, any>> {
 
     sort(attr: string, direction: "asc" | "desc") {
         this.sortS = `${attr}:${direction}`;
+        return this
+    }
+
+    /** Sorts by attr, then breaks ties with thenAttr */
+    sortThen(attr: string, direction: "asc" | "desc", thenAttr: string, thenDirection: "asc" | "desc") {
+        this.sortS = `${attr}:${direction},${thenAttr}:${thenDirection}`;
     }
 
     filter(filter: Filter) {
@@ -159,6 +165,8 @@ export class Search<T extends Record<string, any>> {
                     return new Date(b.createdDate).getTime() - new Date(a.createdDate).getTime()
                 case "createdDate:asc":
                     return new Date(a.createdDate).getTime() - new Date(b.createdDate).getTime()
+                case "popularity:desc,downloads:desc":
+                    return ((b.popularity ?? 0) - (a.popularity ?? 0)) || ((b.downloads ?? 0) - (a.downloads ?? 0))
                 case "downloads:desc":
                     return b.downloads - a.downloads
                 case "downloads:asc":
@@ -220,7 +228,7 @@ export class Search<T extends Record<string, any>> {
         console.log(options.filter)
 
         if (this.sortS) {
-            options.sort = [this.sortS];
+            options.sort = this.sortS.split(",");
         }
         try {
             let response = await this.client.multiSearch<T>({ queries: this.indexes.map(index => { return { indexUid: index.uid, q: this.queryS, ...options } }) })
